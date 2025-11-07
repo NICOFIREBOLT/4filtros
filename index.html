@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cruzamento de Dados de Planilhas</title>
+    <!-- Carrega o Tailwind CSS para estilização -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Adiciona a fonte Inter */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-900 p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto">
+        <h1 class="text-3xl font-bold text-center text-blue-700 mb-6">
+            Ferramenta de Cruzamento de Dados
+        </h1>
+        <p class="text-center text-gray-600 mb-8">
+            Cole as listas de nomes nos painéis abaixo e clique em "Processar".
+        </p>
+
+        <!-- Painéis de Input -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            
+            <!-- Painel SISTEMA (Opcional) -->
+            <div class="bg-white p-4 rounded-lg shadow-md">
+                <label for="sistema-data" class="block text-lg font-semibold mb-2 text-gray-700">
+                    Painel Opcional
+                </label>
+                <textarea 
+                    id="sistema-data"
+                    class="w-full h-64 p-3 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                    placeholder="Você pode usar este espaço para notas... (Não usado no filtro)"></textarea>
+            </div>
+
+            <!-- Painel GEAP (Lista 1) -->
+            <div class="bg-white p-4 rounded-lg shadow-md">
+                <label for="geap-data" class="block text-lg font-semibold mb-2 text-gray-700">
+                    Tabela de Nomes e Linhas (Ex: GEAP)
+                </label>
+                <textarea 
+                    id="geap-data"
+                    class="w-full h-64 p-3 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                    placeholder="Cole seus dados aqui... (ex: '1, NOME' ou '2 - NOME')"></textarea>
+            </div>
+
+            <!-- Painel PAGOS (Lista 2) -->
+            <div class="bg-white p-4 rounded-lg shadow-md">
+                <label for="pagos-data" class="block text-lg font-semibold mb-2 text-gray-700">
+                    Lista de Nomes para Buscar (Ex: PAGOS)
+                </label>
+                <textarea 
+                    id="pagos-data"
+                    class="w-full h-64 p-3 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                    placeholder="Cole a lista de nomes que você quer encontrar..."></textarea>
+            </div>
+        </div>
+
+        <!-- Botão de Ação -->
+        <div class="text-center my-8">
+            <button
+                id="process-btn"
+                class="bg-blue-600 text-white font-bold text-lg py-3 px-10 rounded-lg shadow-lg hover:bg-blue-700 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                Processar e Cruzar Dados
+            </button>
+        </div>
+
+        <!-- Painel de Resultados (Filtro) -->
+        <div class="grid grid-cols-1 gap-6 mt-10">
+            <!-- Filtro 1: Nomes em Comum (com Linha) -->
+            <div id="results-panel" class="bg-white p-4 md:p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">
+                    Filtro 1: Nomes em Comum (com Linha)
+                </h2>
+                <p class="text-gray-600 mb-4">
+                    Mostrando nomes da "Lista 2" e suas linhas correspondentes da "Tabela 1".
+                </p>
+                
+                <!-- A lista de resultados será inserida aqui -->
+                <div id="results-list-container" class="overflow-y-auto border border-gray-200 rounded-lg p-4 min-h-[100px] bg-gray-50">
+                    <p class="text-center text-gray-500">
+                        Os resultados da sua busca aparecerão aqui.
+                    </p>
+                </div>
+                <p id="results-count" class="mt-4 text-lg font-semibold text-blue-700"></p>
+            </div>
+
+            <!-- Filtro 2: Nomes em PAGOS que NÃO estão em GEAP -->
+            <div id="results-panel-diff" class="bg-white p-4 md:p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">
+                    Filtro 2: Nomes em "PAGOS" que NÃO estão em "GEAP"
+                </h2>
+                <p class="text-gray-600 mb-4">
+                    Mostrando nomes da "Lista 2" que não foram encontrados na "Tabela 1".
+                </p>
+                
+                <!-- A lista de resultados será inserida aqui -->
+                <div id="results-list-container-diff" class="overflow-y-auto border border-gray-200 rounded-lg p-4 min-h-[100px] bg-gray-50">
+                    <p class="text-center text-gray-500">
+                        Os resultados da sua busca aparecerão aqui.
+                    </p>
+                </div>
+                <p id="results-count-diff" class="mt-4 text-lg font-semibold text-red-700"></p>
+            </div>
+
+            <!-- Filtro 3: Linha Inteira (CSV) dos Nomes Encontrados -->
+            <div id="results-panel-csv" class="bg-white p-4 md:p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">
+                    Filtro 3: Linha Inteira (CSV) dos Nomes Encontrados
+                </h2>
+                <p class="text-gray-600 mb-4">
+                    Mostrando a linha inteira original da "Tabela 1" para cada nome correspondente.
+                </p>
+                
+                <!-- A lista de resultados será inserida aqui -->
+                <div id="results-list-container-csv" class="overflow-y-auto border border-gray-200 rounded-lg p-4 min-h-[100px] bg-gray-50">
+                    <p class="text-center text-gray-500">
+                        Os resultados da sua busca aparecerão aqui.
+                    </p>
+                </div>
+                <p id="results-count-csv" class="mt-4 text-lg font-semibold text-green-700"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- FUNÇÕES DE AJUDA ---
+
+        /**
+         * Normaliza uma string: remove acentos, converte para minúsculas e remove espaços extras.
+         * @param {string} str - A string para normalizar.
+         * @returns {string} - A string normalizada.
+         */
+        function normalizeString(str) {
+            if (!str) return "";
+            return str.toString()
+                .toLowerCase()
+                .normalize("NFD") // Decompõe acentos (ex: 'á' vira 'a' + '´')
+                .replace(/[\u0300-\u036f]/g, "") // Remove os acentos
+                .trim(); // Remove espaços no início e fim
+        }
+
+        // --- FUNÇÃO PRINCIPAL ---
+
+        /**
+         * Processa os dados dos textareas e exibe os resultados.
+         */
+        function processData() {
+            console.log("Iniciando processamento...");
+
+            // 1. Obter os dados dos textareas
+            const geapText = document.getElementById('geap-data').value;
+            const pagosText = document.getElementById('pagos-data').value;
+            
+            // 2. Obter elementos da tabela de resultados
+            const resultsContainer = document.getElementById('results-list-container');
+            const countEl = document.getElementById('results-count');
+            
+            const resultsContainerDiff = document.getElementById('results-list-container-diff');
+            const countElDiff = document.getElementById('results-count-diff');
+            
+            const resultsContainerCsv = document.getElementById('results-list-container-csv');
+            const countElCsv = document.getElementById('results-count-csv');
+
+
+            // 3. Limpar resultados anteriores
+            resultsContainer.innerHTML = '';
+            countEl.textContent = '';
+            resultsContainerDiff.innerHTML = '';
+            countElDiff.textContent = '';
+            resultsContainerCsv.innerHTML = '';
+            countElCsv.textContent = '';
+
+            // 4. Validar se os inputs não estão vazios
+            if (!geapText || !pagosText) {
+                const errorMsg = '<p class="p-4 text-center text-red-600">Por favor, cole os dados em ambas as caixas para processar.</p>';
+                resultsContainer.innerHTML = errorMsg;
+                resultsContainerDiff.innerHTML = errorMsg;
+                resultsContainerCsv.innerHTML = errorMsg;
+                return;
+            }
+
+            // 5. Processar a Tabela 1 (Ex: GEAP)
+            // Usamos um Map para guardar o nome e suas linhas
+            // Estrutura: { "nome_normalizado": { originalName: "Nome Original", lineEntries: [ { lineNumber: "1", fullLine: "Linha completa..." } ] } }
+            const nomesGeapMap = new Map();
+            const geapLines = geapText.split('\n');
+            
+            // Regex para encontrar o número (ou ID) e o nome.
+            // Pega "1," "1 -", "1." ou "1 " e depois o resto da linha como o nome.
+            const lineRegex = /^([\d\s\.\-]+)[\s,;\t]+(.*)$/;
+
+            geapLines.forEach((line, index) => {
+                const lineTrimmed = line.trim();
+                if (!lineTrimmed) return; // Pula linhas vazias
+
+                const match = lineTrimmed.match(lineRegex);
+                
+                let lineNumber = `Linha ${index + 1}`; // Fallback se não achar o número
+                let name = lineTrimmed; // Fallback se não achar separador
+
+                if (match && match[1] && match[2]) {
+                    lineNumber = match[1].trim(); // O número/ID (ex: "1", "1.", "1 -")
+                    name = match[2].trim().replace(/"/g, ''); // O nome
+                } else {
+                    // Se não der match (ex: só o nome), usamos o número da linha real
+                    lineNumber = (index + 1).toString();
+                    name = lineTrimmed.replace(/"/g, '');
+                }
+
+                const normalizedName = normalizeString(name);
+                
+                if (normalizedName) {
+                    if (!nomesGeapMap.has(normalizedName)) {
+                        nomesGeapMap.set(normalizedName, { originalName: name, lineEntries: [] });
+                    }
+                    // Adiciona a linha (como string) e a linha inteira ao array
+                    nomesGeapMap.get(normalizedName).lineEntries.push({
+                        lineNumber: lineNumber,
+                        fullLine: lineTrimmed 
+                    });
+                }
+            });
+            console.log(`[Tabela 1] Processados ${nomesGeapMap.size} nomes únicos.`);
+
+
+            // 6. Processar a Lista 2 (PAGOS) e encontrar correspondências
+            const pagosLines = pagosText.split('\n').filter(line => line.trim() !== '');
+            const matchesFound = []; // Array para guardar os objetos de resultado (Filtro 1 e 3)
+            const pagosNaoEmGeap = []; // Array para nomes não encontrados (Filtro 2)
+
+            // Usamos um Set para garantir que só vamos adicionar cada nome *encontrado* uma vez
+            const foundNamesSet = new Set(); 
+            const notFoundNamesSet = new Set();
+
+            for (let i = 0; i < pagosLines.length; i++) {
+                const nomePagos = pagosLines[i].replace(/^\s*\*\s*/, '').replace(/"/g, '').trim();
+
+                if (nomePagos) {
+                    const nomePagosNormalizado = normalizeString(nomePagos);
+
+                    // A MÁGICA: Verifica se o nome normalizado da Lista 2 existe no Map da Tabela 1
+                    if (nomePagosNormalizado && nomesGeapMap.has(nomePagosNormalizado)) {
+                        // É um match (Filtro 1 e 3)
+                        if (!foundNamesSet.has(nomePagosNormalizado)) {
+                            matchesFound.push(nomesGeapMap.get(nomePagosNormalizado));
+                            foundNamesSet.add(nomePagosNormalizado);
+                        }
+                    } else if (nomePagosNormalizado) {
+                        // Não é um match (Filtro 2)
+                        if (!notFoundNamesSet.has(nomePagosNormalizado)) {
+                            pagosNaoEmGeap.push(nomePagos); // Guarda o nome original da lista 2
+                            notFoundNamesSet.add(nomePagosNormalizado);
+                        }
+                    }
+                }
+            }
+
+            // 7. Exibir o status final
+            
+            // --- 7a. FILTRO 1: Nomes em Comum ---
+            if (matchesFound.length === 0) {
+                resultsContainer.innerHTML = '<p class="p-4 text-center text-gray-600">Nenhuma correspondência encontrada.</p>';
+                countEl.textContent = "0 resultados encontrados.";
+            } else {
+                const ul = document.createElement('ul');
+                ul.className = 'list-disc list-inside space-y-2 text-gray-800';
+                
+                let totalOccurrences = 0;
+
+                matchesFound.forEach(matchData => {
+                    const li = document.createElement('li');
+                    
+                    // Junta as linhas com vírgula (ex: "1, 5, 10")
+                    const lineText = matchData.lineEntries.map(entry => entry.lineNumber).join(', ');
+                    totalOccurrences += matchData.lineEntries.length;
+                    
+                    li.innerHTML = `<span class="font-semibold">${matchData.originalName}</span> - Encontrado na(s) linha(s): <span class="text-blue-600 font-medium">${lineText}</span>`;
+                    ul.appendChild(li);
+                });
+
+                resultsContainer.innerHTML = ''; // Limpa o "aguardando..."
+                resultsContainer.appendChild(ul);
+                countEl.textContent = `${matchesFound.length} nome(s) em comum encontrado(s) (total de ${totalOccurrences} ocorrências).`;
+            }
+            
+            // --- 7b. FILTRO 2: Pagos NÃO em Geap ---
+            if (pagosNaoEmGeap.length === 0) {
+                resultsContainerDiff.innerHTML = '<p class="p-4 text-center text-gray-600">Todos os nomes da "Lista 2" foram encontrados na "Tabela 1".</p>';
+                countElDiff.textContent = "0 resultados encontrados.";
+            } else {
+                const ul = document.createElement('ul');
+                ul.className = 'list-disc list-inside space-y-1 text-gray-800';
+                
+                pagosNaoEmGeap.forEach(nome => {
+                    const li = document.createElement('li');
+                    li.textContent = nome;
+                    ul.appendChild(li);
+                });
+
+                resultsContainerDiff.innerHTML = '';
+                resultsContainerDiff.appendChild(ul);
+                countElDiff.textContent = `${pagosNaoEmGeap.length} nome(s) não encontrado(s).`;
+            }
+
+            // --- 7c. FILTRO 3: Linha Inteira (CSV) ---
+            if (matchesFound.length === 0) {
+                resultsContainerCsv.innerHTML = '<p class="p-4 text-center text-gray-600">Nenhuma linha correspondente para exibir.</p>';
+                countElCsv.textContent = "0 linhas encontradas.";
+            } else {
+                const ul = document.createElement('ul');
+                // Usamos <pre> e <code> para manter a formatação do CSV
+                ul.className = 'space-y-1 font-mono text-sm';
+                
+                let totalCsvLines = 0;
+
+                matchesFound.forEach(matchData => {
+                    matchData.lineEntries.forEach(entry => {
+                        const li = document.createElement('li');
+                        li.className = "p-1 bg-gray-100 rounded";
+                        // Exibe a linha inteira original
+                        li.textContent = entry.fullLine; 
+                        ul.appendChild(li);
+                        totalCsvLines++;
+                    });
+                });
+
+                resultsContainerCsv.innerHTML = '';
+                resultsContainerCsv.appendChild(ul);
+                countElCsv.textContent = `${totalCsvLines} linha(s) inteira(s) encontrada(s).`;
+            }
+
+            console.log(`Processamento concluído. ${matchesFound.length} nomes únicos em comum, ${pagosNaoEmGeap.length} nomes não encontrados.`);
+        }
+
+        // --- Adiciona o Evento ao Botão ---
+        document.getElementById('process-btn').addEventListener('click', processData);
+
+    </script>
+
+</body>
+</html>
